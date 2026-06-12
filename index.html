@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Model Viewer - 41_deci</title>
+    <!-- 구글 폰트 적용 (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+    <style>
+        :root {
+            --glass-bg: rgba(25, 25, 30, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent: #6C5CE7;
+            --accent-hover: #8174FF;
+            --text-main: #FFFFFF;
+            --text-muted: #A0A0B0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, #2a2a35 0%, #121212 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        model-viewer {
+            width: 100%;
+            height: 100%;
+            outline: none;
+            --poster-color: transparent;
+        }
+
+        /* Glassmorphism 컨트롤 패널 */
+        .control-panel {
+            position: absolute;
+            top: 50%;
+            right: 40px;
+            transform: translateY(-50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            width: 280px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            color: var(--text-main);
+            transition: all 0.3s ease;
+        }
+
+        .control-panel:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.3px;
+        }
+
+        .panel-title::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 4px;
+        }
+
+        .control-group {
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Range Slider 스타일 */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(108, 92, 231, 0.6);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+        }
+
+        /* Toggle Switch 스타일 */
+        .toggle-container {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.15);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* 탄력있는 애니메이션 */
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Button 스타일 */
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-reset:active {
+            transform: scale(0.96);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .value-display {
+            font-family: monospace;
+            font-size: 12px;
+            background: rgba(0,0,0,0.4);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D 모델 뷰어 -->
+    <model-viewer 
+        id="viewer"
+        src="models/41_deci.glb" 
+        alt="41_deci 3D Model" 
+        camera-controls 
+        shadow-intensity="1"
+        environment-image="neutral"
+        exposure="1.0"
+        auto-rotate>
+    </model-viewer>
+
+    <!-- UI 컨트롤 패널 -->
+    <div class="control-panel">
+        <div class="panel-title">3D Controls</div>
+
+        <!-- 자동 회전 토글 -->
+        <div class="control-group toggle-container">
+            <span class="control-label" style="margin:0;">Auto Rotate</span>
+            <label class="switch">
+                <input type="checkbox" id="rotate-toggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <!-- 조도(Exposure) 슬라이더 -->
+        <div class="control-group">
+            <div class="control-label">
+                <span>Exposure</span>
+                <span class="value-display" id="exposure-val">1.0</span>
+            </div>
+            <input type="range" id="exposure" min="0" max="3" step="0.1" value="1.0">
+        </div>
+
+        <!-- 그림자 강도(Shadow) 슬라이더 -->
+        <div class="control-group">
+            <div class="control-label">
+                <span>Shadow Intensity</span>
+                <span class="value-display" id="shadow-val">1.0</span>
+            </div>
+            <input type="range" id="shadow-intensity" min="0" max="2" step="0.1" value="1.0">
+        </div>
+
+        <!-- 시점 초기화 버튼 -->
+        <div class="control-group">
+            <button class="btn-reset" id="reset-btn">Reset Camera View</button>
+        </div>
+    </div>
+
+    <!-- UI 컨트롤 자바스크립트 로직 -->
+    <script>
+        const viewer = document.querySelector('#viewer');
+        const rotateToggle = document.querySelector('#rotate-toggle');
+        const exposureSlider = document.querySelector('#exposure');
+        const exposureVal = document.querySelector('#exposure-val');
+        const shadowSlider = document.querySelector('#shadow-intensity');
+        const shadowVal = document.querySelector('#shadow-val');
+        const resetBtn = document.querySelector('#reset-btn');
+
+        // 자동 회전 이벤트
+        rotateToggle.addEventListener('change', (e) => {
+            viewer.autoRotate = e.target.checked;
+        });
+
+        // 조도(Exposure) 변경 이벤트
+        exposureSlider.addEventListener('input', (e) => {
+            viewer.exposure = e.target.value;
+            exposureVal.textContent = parseFloat(e.target.value).toFixed(1);
+        });
+
+        // 그림자 강도 변경 이벤트
+        shadowSlider.addEventListener('input', (e) => {
+            viewer.shadowIntensity = e.target.value;
+            shadowVal.textContent = parseFloat(e.target.value).toFixed(1);
+        });
+
+        // 카메라 시점 초기화 이벤트
+        resetBtn.addEventListener('click', () => {
+            // 카메라 오빗을 기본값으로 초기화
+            viewer.cameraOrbit = "auto auto auto";
+            viewer.cameraTarget = "auto auto auto";
+        });
+    </script>
+</body>
+</html>
